@@ -159,6 +159,25 @@ def test_no_ocr_model_keeps_page_for_later(client, paper, data_dir):
     assert any("OCR skipped" in m for m in logs)
 
 
+def test_ocr_model_crash_still_indexes_the_text_pages(client, paper):
+    """If llama-server dies while reading a scanned page, the paper is still indexed and the page stays marked."""
+    save_settings({"ocr": {"custom_prompt": "CRASH layout"}})
+    doc_id = upload(client, paper)["doc_id"]
+    jobs = wait_jobs(client)
+    assert all(j["status"] == "done" for j in jobs), jobs
+    pages = client.get(f"/api/documents/{doc_id}/pages").json()
+    assert [p["method"] for p in pages] == ["text", "text", "needs_ocr"]
+    chunks = client.get(f"/api/documents/{doc_id}/chunks").json()
+    assert chunks and all(c["page_start"] <= 2 for c in chunks)
+    logs = [e["message"] for e in client.get("/api/events/history").json() if e["kind"] == "log"]
+    assert any("OCR skipped" in m and "stopped while reading page 3" in m for m in logs)
+    # after the crash a manual OCR of that page gets a fresh server; the failure is reported, not hung
+    save_settings({"ocr": {"custom_prompt": ""}})
+    client.post(f"/api/documents/{doc_id}/ocr", json={"pages": [3]})
+    wait_jobs(client)
+    assert client.get(f"/api/documents/{doc_id}/pages").json()[2]["method"].startswith("ocr")
+
+
 def test_settings_providers_prompts(client):
     s = client.put("/api/settings", json={"rag": {"hybrid": {"top_k": 3}}}).json()
     assert s["rag"]["hybrid"]["top_k"] == 3 and s["rag"]["hybrid"]["candidates"] == 40

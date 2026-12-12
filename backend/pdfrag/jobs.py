@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import itertools
 import shutil
+import subprocess
 import threading
 import time
 import traceback
@@ -139,7 +140,9 @@ class JobManager:
         if ocr_pages and auto_ocr:
             try:
                 self._ocr_pages(job, doc, [p for p in ocr_pages if not existing[p]["edited"]])
-            except RuntimeError as e:
+            except Cancelled:
+                raise
+            except Exception as e:  # noqa: BLE001 - OCR trouble must not stop the text pages being indexed
                 log(f"OCR skipped: {e}", source="ocr", level="warning", doc_id=doc_id)
         self._index(job, doc_id)
         self.db.set_doc_status(doc_id, "ready")
@@ -150,8 +153,10 @@ class JobManager:
         assert doc
         label = f"pages {pages[0]}-{pages[-1]}" if len(pages) > 1 else f"page {pages[0]}"
         def run(job: Job) -> None:
-            self._ocr_pages(job, doc, pages)
-            self._index(job, doc_id)
+            try:
+                self._ocr_pages(job, doc, pages)
+            finally:
+                self._index(job, doc_id)  # pages read before any failure are still indexed
         return self.submit("ocr", doc_id, f"OCR {label}: {doc['title'][:50]}", run)
 
     def _ocr_pages(self, job: Job, doc: dict[str, Any], pages: list[int]) -> None:
@@ -178,7 +183,22 @@ class JobManager:
             job.progress(i, len(pages), f"OCR page {page_no} with {model_name}")
             png, scale = extract.render_page_png(doc["path"], page_no, dpi=cfg["dpi"])
             bus.publish("page", "", doc_id=doc["id"], page=page_no, method="ocr_running")
-            r = ocr.ocr_page(base_url, png, scale, prompt, fmt, doc_id=doc["id"], page_no=page_no, max_tokens=cfg["max_tokens"])
+            try:
+                r = ocr.ocr_page(base_url, png, scale, prompt, fmt, doc_id=doc["id"], page_no=page_no, max_tokens=cfg["max_tokens"])
+            except Exception as e:  # noqa: BLE001
+                bus.publish("page", "", doc_id=doc["id"], page=page_no, method="needs_ocr")
+                proc = runtime().servers["ocr"].proc
+                try:  # a crashed server can take a moment to exit (on Windows through its wrapper)
+                    dead = proc is None or proc.wait(timeout=3) is not None
+                except subprocess.TimeoutExpired:
+                    dead = False
+                if dead:
+                    raise RuntimeError(f"the OCR model stopped while reading page {page_no}. The llama.cpp lines in the "
+                                       "Activity panel say why; a lighter OCR model or a lower DPI "
+                                       "(Settings > Local models) usually helps.") from e
+                log(f"page {page_no}: OCR failed ({e}); the page stays marked for OCR", source="ocr", level="error",
+                    doc_id=doc["id"])
+                continue
             runtime().servers["ocr"].touch()
             self.db.save_page(doc["id"], page_no, method=f"ocr:{spec.id if spec else 'custom'}", markdown=r["markdown"],
                               boxes=r["boxes"], ocr_raw=r["raw"])

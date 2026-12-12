@@ -15,6 +15,7 @@ import os
 import re
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -54,6 +55,40 @@ def pages(work: Path) -> list[tuple[str, pymupdf.Document, int]]:
     return out
 
 
+class PeakRSS:
+    """Samples the OCR server's resident memory (needs psutil) to see what fits in 8 GB."""
+
+    def __init__(self) -> None:
+        self.peak = 0
+        self._stop = threading.Event()
+
+    def __enter__(self) -> "PeakRSS":
+        try:
+            import psutil
+        except ImportError:
+            return self
+        def run() -> None:
+            while not self._stop.wait(0.5):
+                proc = lr.runtime().servers["ocr"].proc
+                try:
+                    if proc is not None:
+                        self.peak = max(self.peak, psutil.Process(proc.pid).memory_info().rss)
+                except psutil.Error:
+                    pass
+        threading.Thread(target=run, daemon=True).start()
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._stop.set()
+
+
+def llama_lines(since: int, pattern: re.Pattern | None = None, tail: int = 0) -> list[str]:
+    lines = [ev.get("message", "") for ev in bus.history(since) if str(ev.get("source", "")).startswith("llama")]
+    if pattern:
+        lines = [m for m in lines if pattern.search(m)]
+    return lines[-tail:] if tail else lines
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--llama-server", required=True)
@@ -82,23 +117,36 @@ def main() -> int:
             pix = doc[idx].get_pixmap(dpi=a.dpi)
             scale = 72 / a.dpi
             since = bus.history()[-1]["id"] if bus.history() else 0
+            if lr.runtime().servers["ocr"].proc is None or lr.runtime().servers["ocr"].proc.poll() is not None:
+                url, spec, prompt = lr.runtime().ocr_server()  # restart after a crash on the previous page
             t = time.time()
-            r = ocr.ocr_page(url, pix.tobytes("png"), scale, prompt, spec.ocr_format, doc_id=0, page_no=idx + 1,
-                             max_tokens=cfg["max_tokens"])
-            secs = round(time.time() - t, 1)
-            got, want = words(r["markdown"]), words(truth)
-            res = {"model": a.model, "dpi": a.dpi, "page": label, "image_px": [pix.width, pix.height],
-                   "seconds": secs, "server_start_s": start_s, "chars": len(r["markdown"]), "blocks": len(r["boxes"]),
-                   "word_recall": round(len(got & want) / max(1, len(want)), 3), "truth_words": len(want)}
+            res = {"model": a.model, "dpi": a.dpi, "page": label, "image_px": [pix.width, pix.height], "server_start_s": start_s}
+            with PeakRSS() as mem:
+                try:
+                    r = ocr.ocr_page(url, pix.tobytes("png"), scale, prompt, spec.ocr_format, doc_id=0, page_no=idx + 1,
+                                     max_tokens=cfg["max_tokens"])
+                except Exception as e:  # noqa: BLE001
+                    r = None
+                    res["error"] = f"{type(e).__name__}: {e}"
+            res["seconds"] = round(time.time() - t, 1)
+            res["peak_rss_gb"] = round(mem.peak / 2**30, 2)
+            if r is not None:
+                got, want = words(r["markdown"]), words(truth)
+                res.update(chars=len(r["markdown"]), blocks=len(r["boxes"]), truth_words=len(want),
+                           word_recall=round(len(got & want) / max(1, len(want)), 3))
             results.append(res)
             print("BENCH " + json.dumps(res), flush=True)
-            for ev in bus.history(since):
-                if str(ev.get("source", "")).startswith("llama") and TIMING.search(ev.get("message", "")):
-                    print("   llama: " + ev["message"][:200], flush=True)
-            print("----- OCR output (first 1500 chars) -----\n" + r["markdown"][:1500] + "\n-----", flush=True)
+            for line in llama_lines(since, TIMING):
+                print("   llama: " + line[:200], flush=True)
+            if r is None:
+                print("   last llama.cpp lines before the failure:", flush=True)
+                for line in llama_lines(since, tail=40):
+                    print("   | " + line[:240], flush=True)
+            else:
+                print("----- OCR output (first 1500 chars) -----\n" + r["markdown"][:1500] + "\n-----", flush=True)
     finally:
         lr.runtime().shutdown()
-    return 0 if results else 1
+    return 0 if results and all("error" not in r for r in results) else 1
 
 
 if __name__ == "__main__":

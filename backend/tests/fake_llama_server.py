@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -82,6 +83,8 @@ class H(BaseHTTPRequestHandler):
         system = next((m["content"] for m in msgs if m["role"] == "system"), "")
         if has_image:
             text_prompt = next(p["text"] for p in last if p.get("type") == "text")
+            if "CRASH" in text_prompt:  # behave like a llama-server that dies while reading the image
+                os._exit(3)
             reply = json.dumps(LAYOUT) if "layout" in text_prompt else "# Scanned Appendix\n\nPlain OCR text."
         elif "one tool per turn" in system:
             tool_turns = sum(1 for m in msgs if m["role"] == "assistant")
