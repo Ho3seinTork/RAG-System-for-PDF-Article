@@ -1,0 +1,13 @@
+# runtime
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+python-multipart==0.0.34
+pydantic==2.14.4
+httpx==0.29.0
+numpy==2.5.5
+pymupdf==2.2
+pymupdf4llm==2.2
+pymupdf_layout==2.2
+keyring==25.7.0
+pywebview==6.2.1
+pythonnet; sys_platform == "win32"

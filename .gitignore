@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+dist/
+frontend/node_modules/
+frontend/dist/
+packaging/llama/
+e2e-shots/
+*.part
+*.tsbuildinfo
