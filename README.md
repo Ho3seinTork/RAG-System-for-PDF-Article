@@ -36,10 +36,12 @@ All local inference runs through **llama.cpp's `llama-server`** (bundled in the 
 
 **Which OCR model.** Measured on GitHub's 4-core Windows runner, CPU only, with the bundled llama.cpp (the *OCR benchmark* workflow repeats this):
 
-| Model | One page of a real paper | Words of the page recovered | Peak RAM |
+| Model | One page of a real paper (prose + formulas) | Words of the page recovered | Peak RAM |
 |---|---|---|---|
-| PaddleOCR-VL 1.5 | 1.5–3 min | 97% | 2.1 GB |
-| dots.ocr | about 16 min (a short test page) | 100% of the test page | over 4 GB |
+| **PaddleOCR-VL 1.5**, 150 dpi | **1.5–3 min** | **97.3%** | **2.1 GB** |
+| GLM-OCR, 150 dpi | 9.3 min | 96.6% | 2.8 GB |
+| dots.ocr, 100 dpi | 9 min | 96.6%, plus 12 layout blocks | 3.6 GB |
+| dots.ocr, 150 dpi | over 16 min | | over 4 GB |
 
 PaddleOCR-VL 1.5 is the default: on an 8 GB machine it reads a page in minutes with almost every word right. dots.ocr is the most detailed (it returns the page layout, so blocks on OCR'd pages can be clicked to highlight on the PDF, with formulas as LaTeX and tables as HTML), but its vision encoder is very slow on a CPU and it needs more than half of 8 GB. Choose the model in *Settings › Local models*. Digital PDFs, which most papers are, need no OCR at all and are ready in seconds; OCR runs only on pages that have no text layer.
 
