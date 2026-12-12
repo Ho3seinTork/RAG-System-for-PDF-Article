@@ -75,7 +75,7 @@
 build_windows.bat
 ```
 
-این اسکریپت محیط پایتون می‌سازد، تست‌ها را اجرا می‌کند، رابط کاربری را می‌سازد، آخرین نسخهٔ CPU ویندوزی llama.cpp را از GitHub می‌گیرد، همه را با PyInstaller بسته‌بندی می‌کند و در آخر `dist\PDFArticleRAG-Setup-<version>.exe` را می‌سازد. اگر بعداً پروژه را روی GitHub بگذارید، workflow آماده در `.github/workflows/ci.yml` همین کار را روی سرور GitHub انجام می‌دهد و برای هر تگ `v*` نصب‌کننده را به Release می‌چسباند.
+این اسکریپت محیط پایتون می‌سازد، تست‌ها را اجرا می‌کند، رابط کاربری را می‌سازد، نسخهٔ CPU ویندوزی llama.cpp (ثابت روی `b12939`) را از GitHub می‌گیرد، همه را با PyInstaller بسته‌بندی می‌کند و در آخر `dist\PDFArticleRAG-Setup-<version>.exe` را می‌سازد. workflow آماده در `.github/workflows/ci.yml` همین کار را روی سرور GitHub انجام می‌دهد و برای هر تگ `v*` نصب‌کننده را به Release می‌چسباند.
 
 برای اجرا بدون نصب: `cd frontend && npm ci && npm run build` و بعد `run_dev.bat`.
 

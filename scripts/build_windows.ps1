@@ -1,7 +1,11 @@
 # Builds dist\PDFArticleRAG-Setup-<version>.exe on Windows 10/11.
 # Needs: Python 3.12+ , Node.js 20+ , Inno Setup 6 (iscc on PATH or in Program Files).
-# Run from the repository root:   powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1 [-SkipTests]
-param([switch]$SkipTests)
+# Run from the repository root:   powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1 [-SkipTests] [-LlamaTag b12939|latest]
+param(
+  [switch]$SkipTests,
+  # llama.cpp build to bundle: a tag such as b12939 (the build CI checks with real models), or "latest"
+  [string]$LlamaTag = "b12939"
+)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"  # the progress bar makes downloads many times slower in Windows PowerShell
 $Root = Split-Path -Parent $PSScriptRoot
@@ -36,24 +40,18 @@ Pop-Location
 Write-Host "== 4/5 llama.cpp (CPU build for Windows)" -ForegroundColor Yellow
 $llamaDir = Join-Path $Root "packaging\llama"
 if (-not (Test-Path (Join-Path $llamaDir "llama-server.exe"))) {
-  $headers = @{ "User-Agent" = "pdf-article-rag-build" }
-  if ($env:GITHUB_TOKEN) { $headers["Authorization"] = "Bearer $($env:GITHUB_TOKEN)" }
-  $tag = $null; $url = $null; $name = $null
-  try {
-    $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest" -Headers $headers
-    $asset = $rel.assets | Where-Object { $_.name -like "*bin-win-cpu-x64.zip" } | Select-Object -First 1
-    if ($asset) { $tag = $rel.tag_name; $url = $asset.browser_download_url; $name = $asset.name }
-  } catch {
-    Write-Host "   GitHub API not available ($($_.Exception.Message)); using the releases page instead"
+  $tag = $LlamaTag
+  if ($tag -eq "latest") {
+    # Binary builds are published as pre-releases named bNNNN; take the newest one that has the Windows CPU zip.
+    $headers = @{ "User-Agent" = "pdf-article-rag-build" }
+    if ($env:GITHUB_TOKEN) { $headers["Authorization"] = "Bearer $($env:GITHUB_TOKEN)" }
+    $rels = Invoke-RestMethod -Uri "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30" -Headers $headers
+    $rel = $rels | Where-Object { $_.assets | Where-Object { $_.name -like "llama-*-bin-win-cpu-x64.zip" } } | Select-Object -First 1
+    if (-not $rel) { throw "no llama.cpp release with a Windows CPU build found" }
+    $tag = $rel.tag_name
   }
-  if (-not $url) {
-    # Without the API (rate limit): follow the 'latest' redirect to learn the tag; assets use a fixed name.
-    $resp = Invoke-WebRequest -Uri "https://github.com/ggml-org/llama.cpp/releases/latest" -UseBasicParsing -Headers @{ "User-Agent" = "pdf-article-rag-build" }
-    $final = if ($resp.BaseResponse.ResponseUri) { $resp.BaseResponse.ResponseUri.AbsoluteUri } else { $resp.BaseResponse.RequestMessage.RequestUri.AbsoluteUri }
-    $tag = ($final.TrimEnd("/") -split "/")[-1]
-    $name = "llama-$tag-bin-win-cpu-x64.zip"
-    $url = "https://github.com/ggml-org/llama.cpp/releases/download/$tag/$name"
-  }
+  $name = "llama-$tag-bin-win-cpu-x64.zip"
+  $url = "https://github.com/ggml-org/llama.cpp/releases/download/$tag/$name"
   Write-Host "   $tag : $name"
   $zip = Join-Path $env:TEMP $name
   Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing

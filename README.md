@@ -77,7 +77,7 @@ On Windows with Python 3.12+, Node.js 20+ and [Inno Setup 6](https://jrsoftware.
 build_windows.bat
 ```
 
-It creates a virtualenv, runs the tests, builds the UI, downloads the latest llama.cpp CPU build for Windows, bundles everything with PyInstaller and writes `dist\PDFArticleRAG-Setup-<version>.exe`. The included GitHub Actions workflow does the same on `windows-latest` and attaches the installer to tagged releases.
+It creates a virtualenv, runs the tests, builds the UI, downloads the Windows CPU build of llama.cpp (pinned to `b12939`; pass `-LlamaTag latest` to `scripts\build_windows.ps1` for the newest), bundles everything with PyInstaller and writes `dist\PDFArticleRAG-Setup-<version>.exe`. The included GitHub Actions workflow does the same on `windows-latest` and attaches the installer to tagged releases.
 
 Run from source instead: `cd frontend && npm ci && npm run build`, then `run_dev.bat` (or `PYTHONPATH=backend python -m pdfrag` elsewhere; `--no-window` serves it in your browser).
 
