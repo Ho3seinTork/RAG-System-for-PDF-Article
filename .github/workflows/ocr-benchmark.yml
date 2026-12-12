@@ -1,0 +1,38 @@
+name: OCR benchmark
+
+# Times each local OCR model on a real paper page on a 4-core Windows runner (CPU only) and reports
+# how much of the page's text it recovers. Run it from the Actions tab; results are in each job's log.
+on:
+  workflow_dispatch:
+    inputs:
+      llama_tag:
+        description: llama.cpp build
+        default: b12939
+
+jobs:
+  bench:
+    runs-on: windows-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { model: dots-ocr-q8, dpi: 150 }
+          - { model: dots-ocr-q8, dpi: 100 }
+          - { model: paddleocr-vl-1.5, dpi: 150 }
+          - { model: glm-ocr-q8, dpi: 150 }
+    name: ${{ matrix.model }} @ ${{ matrix.dpi }} dpi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: backend/requirements.txt }
+      - run: pip install -r backend/requirements.txt
+      - name: llama.cpp
+        run: |
+          $ProgressPreference = "SilentlyContinue"
+          $tag = "${{ inputs.llama_tag }}"
+          Invoke-WebRequest "https://github.com/ggml-org/llama.cpp/releases/download/$tag/llama-$tag-bin-win-cpu-x64.zip" -OutFile llama.zip -UseBasicParsing
+          Expand-Archive llama.zip -DestinationPath llama
+          $exe = Get-ChildItem llama -Recurse -Filter llama-server.exe | Select-Object -First 1
+          "LLAMA=$($exe.FullName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - run: python scripts/ocr_benchmark.py --llama-server "$env:LLAMA" --model ${{ matrix.model }} --dpi ${{ matrix.dpi }}

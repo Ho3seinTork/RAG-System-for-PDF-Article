@@ -34,7 +34,7 @@ All local inference runs through **llama.cpp's `llama-server`** (bundled in the 
 | Embeddings | [BGE-M3](https://huggingface.co/gpustack/bge-m3-GGUF) Q8_0 | 0.6 GB | ~1 GB | MIT |
 | Reranker | [BGE reranker v2 M3](https://huggingface.co/gpustack/bge-reranker-v2-m3-GGUF) Q8_0 | 0.6 GB | ~1 GB | Apache-2.0 |
 
-**Why dots.ocr:** it is the strongest document-OCR model that mainline llama.cpp supports and that fits in 8 GB of RAM. It returns the page layout with formulas as LaTeX and tables as HTML, which the app turns into Markdown plus block boxes, so OCR'd pages get the same click-to-highlight as text pages. On a CPU expect roughly 30–120 s per page; digital PDFs skip OCR entirely and take seconds.
+**Why dots.ocr:** it is the strongest document-OCR model that mainline llama.cpp supports and that fits in 8 GB of RAM. It returns the page layout with formulas as LaTeX and tables as HTML, which the app turns into Markdown plus block boxes, so OCR'd pages get the same click-to-highlight as text pages. On a CPU it is slow: on GitHub's 4-core Windows runner one page took about 19 minutes with dots.ocr (150 dpi, model loading included). Digital PDFs, which most papers are, skip OCR entirely and are ready in seconds; OCR only runs on pages that have no text layer, and the lighter models above are faster. The *OCR benchmark* workflow measures each model's speed and accuracy on a real paper page.
 
 **If Hugging Face is slow or blocked:**
 - Set another download address in *Settings › Local models* (for example `https://hf-mirror.com`); files are fetched as `<address>/<repo>/resolve/main/<file>`.

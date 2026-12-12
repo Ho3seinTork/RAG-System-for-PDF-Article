@@ -11,6 +11,7 @@ Writes a Markdown report to <out>/smoke-report.md; exits non-zero on failure.
 from __future__ import annotations
 
 import argparse
+import re
 import os
 import socket
 import subprocess
@@ -213,6 +214,11 @@ def main() -> int:
             rep.check(any("fusion" in t for t in top3), "the chunk that answers the question is in the top 3",
                       " | ".join(t[:60].replace("\n", " ") for t in top3))
             rep.block("Retrieval trace", "\n".join(f"{s['stage']}: {s['message']}" for s in r["trace"]))
+            hist = c.get("/api/events/history").json()
+            timing = [f"{e.get('source')}: {e.get('message', '')[:200]}" for e in hist
+                      if e.get("source") == "ocr" or (str(e.get("source", "")).startswith("llama")
+                                                      and re.search(r"eval time|total time|image|slice|encod", e.get("message", ""), re.I))]
+            rep.block("OCR timing (app and llama.cpp log lines)", "\n".join(timing[-60:]) or "(none)")
         else:
             rep.check(methods[2] == "needs_ocr", "scanned page is marked for OCR when no model is installed", methods[2])
     except Exception as e:  # noqa: BLE001
@@ -230,6 +236,7 @@ def main() -> int:
         if own.exists():
             rep.block("App log file (tail)", own.read_text(encoding="utf-8", errors="replace")[-4000:] or "(empty)")
         (out / "smoke-report.md").write_text("\n".join(rep.lines) + "\n", encoding="utf-8")
+    print("\n".join(rep.lines), flush=True)
     print("smoke test " + ("FAILED" if rep.failed else "passed"))
     return 1 if rep.failed else 0
 

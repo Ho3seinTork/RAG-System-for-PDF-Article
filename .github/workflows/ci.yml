@@ -33,8 +33,9 @@ jobs:
   windows:
     # Builds the installer, runs the tests on Windows, then checks the packaged app itself:
     # the real window (WebView2) and real OCR / embedding / reranking with downloaded models.
+    # Runs for version tags (which publish a release) and on demand: it takes about half an hour.
     needs: test
-    if: github.event_name != 'pull_request'
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     timeout-minutes: 120
     permissions:
