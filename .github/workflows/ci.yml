@@ -49,6 +49,8 @@ jobs:
         run: choco install innosetup -y --no-progress
       - name: Build installer
         id: build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # avoids the anonymous API rate limit when fetching llama.cpp
         run: powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1 -SkipTests
       - uses: actions/upload-artifact@v4
         with: { name: PDFArticleRAG-Setup, path: dist/PDFArticleRAG-Setup-*.exe }
