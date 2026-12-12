@@ -6,6 +6,10 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Publish a release with this tag (for example v0.1.0) if every check passes; empty: just build and check"
+        default: ""
 
 jobs:
   test:
@@ -33,7 +37,7 @@ jobs:
   windows:
     # Builds the installer, runs the tests on Windows, then checks the packaged app itself:
     # the real window (WebView2) and real OCR / embedding / reranking with downloaded models.
-    # Runs for version tags (which publish a release) and on demand: it takes about half an hour.
+    # Runs for version tags and on demand (Actions tab › CI › Run workflow; give a release tag to publish): ~30 min.
     needs: test
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
@@ -68,10 +72,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: smoke-report, path: smoke }
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/v') && steps.wintests.outcome == 'success' && steps.smoke.outcome == 'success'
+      - name: Publish release
+        if: (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') && steps.wintests.outcome == 'success' && steps.smoke.outcome == 'success'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: RAG System for PDF Article ${{ inputs.release_tag || github.ref_name }}
+          make_latest: true
           files: |
             dist/PDFArticleRAG-Setup-*.exe
             smoke/smoke-report.md
@@ -81,3 +89,6 @@ jobs:
 
             `smoke-report.md` is this build's automatic check of the installed-app folder on Windows: the window
             opens, a scanned page is OCR'd by dots.ocr, and hybrid retrieval runs with BGE-M3 and the reranker.
+
+            Note: OCR runs on the CPU and is slow (about 19 minutes for one page with dots.ocr on a 4-core machine).
+            Most papers have a text layer and need no OCR; their text is ready in seconds.
