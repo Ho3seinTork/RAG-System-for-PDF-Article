@@ -26,21 +26,31 @@ Text extraction and OCR run <b>on your own machine</b> (8 GB RAM is enough); que
 
 All local inference runs through **llama.cpp's `llama-server`** (bundled in the installer, CPU build). Models are **not** inside the installer: download them from *Settings › Local models*, with a progress bar and resume. The OCR model and the retrieval models are never held in RAM at the same time.
 
-| Purpose | Model | Download | RAM | License |
+| Purpose | Model | Download | RAM in use | License |
 |---|---|---|---|---|
-| OCR (default) | [dots.ocr](https://huggingface.co/rednote-hilab/dots.ocr) Q8_0 | 3.2 GB | ~4.5 GB | MIT |
-| OCR (lighter) | [PaddleOCR-VL 1.5](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.5-GGUF) | 1.8 GB | ~2.8 GB | Apache-2.0 |
-| OCR (smallest) | [GLM-OCR](https://huggingface.co/ggml-org/GLM-OCR-GGUF) Q8_0 | 1.4 GB | ~2.2 GB | MIT |
+| OCR (default) | [PaddleOCR-VL 1.5](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.5-GGUF) | 1.8 GB | ~2.1 GB | Apache-2.0 |
+| OCR (most detailed, slow) | [dots.ocr](https://huggingface.co/rednote-hilab/dots.ocr) Q8_0 | 3.2 GB | 4+ GB | MIT |
+| OCR (alternative) | [GLM-OCR](https://huggingface.co/ggml-org/GLM-OCR-GGUF) Q8_0 | 1.4 GB | ~2.8 GB | MIT |
 | Embeddings | [BGE-M3](https://huggingface.co/gpustack/bge-m3-GGUF) Q8_0 | 0.6 GB | ~1 GB | MIT |
 | Reranker | [BGE reranker v2 M3](https://huggingface.co/gpustack/bge-reranker-v2-m3-GGUF) Q8_0 | 0.6 GB | ~1 GB | Apache-2.0 |
 
-**Why dots.ocr:** it is the strongest document-OCR model that mainline llama.cpp supports and that fits in 8 GB of RAM. It returns the page layout with formulas as LaTeX and tables as HTML, which the app turns into Markdown plus block boxes, so OCR'd pages get the same click-to-highlight as text pages. On a CPU it is slow: on GitHub's 4-core Windows runner one page took about 19 minutes with dots.ocr (150 dpi, model loading included). Digital PDFs, which most papers are, skip OCR entirely and are ready in seconds; OCR only runs on pages that have no text layer, and the lighter models above are faster. The *OCR benchmark* workflow measures each model's speed and accuracy on a real paper page.
+**Which OCR model.** Measured on GitHub's 4-core Windows runner, CPU only, with the bundled llama.cpp (the *OCR benchmark* workflow repeats this):
+
+| Model | One page of a real paper | Words of the page recovered | Peak RAM |
+|---|---|---|---|
+| PaddleOCR-VL 1.5 | 1.5–3 min | 97% | 2.1 GB |
+| dots.ocr | about 16 min (a short test page) | 100% of the test page | over 4 GB |
+
+PaddleOCR-VL 1.5 is the default: on an 8 GB machine it reads a page in minutes with almost every word right. dots.ocr is the most detailed (it returns the page layout, so blocks on OCR'd pages can be clicked to highlight on the PDF, with formulas as LaTeX and tables as HTML), but its vision encoder is very slow on a CPU and it needs more than half of 8 GB. Choose the model in *Settings › Local models*. Digital PDFs, which most papers are, need no OCR at all and are ready in seconds; OCR runs only on pages that have no text layer.
 
 **If Hugging Face is slow or blocked:**
 - Set another download address in *Settings › Local models* (for example `https://hf-mirror.com`); files are fetched as `<address>/<repo>/resolve/main/<file>`.
 - Or download the files any way you like and press **"I have the file"** next to the model to point the app at them. Direct links:
-  - `https://huggingface.co/ggml-org/dots.ocr-GGUF/resolve/main/dots.ocr-Q8_0.gguf`
-  - `https://huggingface.co/ggml-org/dots.ocr-GGUF/resolve/main/mmproj-dots.ocr-Q8_0.gguf`
+  - `https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.5-GGUF/resolve/main/PaddleOCR-VL-1.5.gguf`
+  - `https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.5-GGUF/resolve/main/PaddleOCR-VL-1.5-mmproj.gguf`
+  - `https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.5-GGUF/resolve/main/chat_template.jinja`
+  - `https://huggingface.co/ggml-org/dots.ocr-GGUF/resolve/main/dots.ocr-Q8_0.gguf` (optional)
+  - `https://huggingface.co/ggml-org/dots.ocr-GGUF/resolve/main/mmproj-dots.ocr-Q8_0.gguf` (optional)
   - `https://huggingface.co/gpustack/bge-m3-GGUF/resolve/main/bge-m3-Q8_0.gguf`
   - `https://huggingface.co/gpustack/bge-reranker-v2-m3-GGUF/resolve/main/bge-reranker-v2-m3-Q8_0.gguf`
 - Or choose *Custom model* in the OCR settings and give any GGUF + mmproj pair that llama.cpp supports.
@@ -62,7 +72,7 @@ Chunks are structure-aware: they never cross a section heading, aim for ~220 wor
 
 1. Download `PDFArticleRAG-Setup-<version>.exe` from the [latest release](../../releases/latest) and run it. Windows SmartScreen may warn because the installer is not code-signed: choose *More info › Run anyway*.
 2. Open *Settings › API services*, paste a key for at least one service, press *Models ↻* to fetch its model list.
-3. Open *Settings › Local models* and download **dots.ocr**, **BGE-M3** and the **reranker** (or point to files you already have).
+3. Open *Settings › Local models* and download **PaddleOCR-VL 1.5**, **BGE-M3** and the **reranker** (or point to files you already have).
 4. Drop a PDF on the window.
 
 Your library, settings and models live in `%APPDATA%\PDFArticleRAG` and survive updates and uninstall. The window uses Microsoft Edge WebView2, which Windows 10 and 11 already include.
@@ -114,7 +124,7 @@ python scripts/e2e_server.py 8765 &        # then, in a real Chrome:
 node frontend/e2e/ui.e2e.mjs paper.pdf shots/
 ```
 
-`scripts/smoke_frozen.py` checks the packaged app itself. On every push, the Windows job in GitHub Actions builds the installer, runs the backend tests on Windows, then starts the packaged app: it opens the real window (WebView2), downloads dots.ocr, BGE-M3 and the reranker through the app, OCRs a scanned page and runs hybrid retrieval with real models. Its report is attached to each release as `smoke-report.md`.
+`scripts/smoke_frozen.py` checks the packaged app itself. For every release, the Windows job in GitHub Actions builds the installer, runs the backend tests on Windows, then starts the packaged app: it opens the real window (WebView2), downloads the default OCR model, BGE-M3 and the reranker through the app, OCRs a scanned page and runs hybrid retrieval with real models. Its report is attached to each release as `smoke-report.md`.
 
 The unit and end-to-end tests above replace llama.cpp and the cloud APIs with a small fake server (`backend/tests/fake_llama_server.py`) that speaks the same HTTP protocol, so the whole pipeline (process start-up, streaming OCR, embeddings, reranking, tool-using agent) runs for real without downloading models.
 

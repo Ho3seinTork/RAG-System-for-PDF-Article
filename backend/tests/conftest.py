@@ -114,7 +114,8 @@ def install_fake_models(fake_llama):
     from pdfrag import llama_runtime as lr
     from pdfrag.config import save_settings
 
-    save_settings({"runtime": {"llama_server_path": str(fake_llama)}})
+    # dots.ocr's layout output is the richest path (boxes, formulas, tables), so the tests drive it explicitly
+    save_settings({"runtime": {"llama_server_path": str(fake_llama)}, "ocr": {"model_id": "dots-ocr-q8"}})
     for m in lr.REGISTRY:
         for f in m.files:
             p = lr.file_path(f)

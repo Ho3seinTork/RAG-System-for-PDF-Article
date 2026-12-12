@@ -8,6 +8,9 @@ on:
       llama_tag:
         description: llama.cpp build
         default: b12939
+      pages:
+        description: "all: a real paper page and the synthetic page; real: only the real paper page"
+        default: all
       runs:
         description: JSON list of {model, dpi} to try, one job each
         default: '[{"model":"dots-ocr-q8","dpi":150},{"model":"dots-ocr-q8","dpi":100},{"model":"paddleocr-vl-1.5","dpi":150},{"model":"paddleocr-vl-1.5","dpi":200},{"model":"glm-ocr-q8","dpi":150}]'
@@ -34,4 +37,4 @@ jobs:
           Expand-Archive llama.zip -DestinationPath llama
           $exe = Get-ChildItem llama -Recurse -Filter llama-server.exe | Select-Object -First 1
           "LLAMA=$($exe.FullName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
-      - run: python scripts/ocr_benchmark.py --llama-server "$env:LLAMA" --model ${{ matrix.model }} --dpi ${{ matrix.dpi }}
+      - run: python scripts/ocr_benchmark.py --llama-server "$env:LLAMA" --model ${{ matrix.model }} --dpi ${{ matrix.dpi }} --pages ${{ inputs.pages }}

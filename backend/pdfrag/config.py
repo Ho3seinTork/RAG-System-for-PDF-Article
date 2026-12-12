@@ -75,7 +75,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "drop_headers_footers": True,
     },
     "ocr": {
-        "model_id": "dots-ocr-q8",
+        "model_id": "paddleocr-vl-1.5",
         "dpi": 150,
         "threads": 0,  # 0 = let llama.cpp decide
         "ctx_size": 16384,

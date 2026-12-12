@@ -95,6 +95,7 @@ def main() -> int:
     ap.add_argument("--model", required=True)
     ap.add_argument("--dpi", type=int, default=150)
     ap.add_argument("--hf-endpoint", default="https://huggingface.co")
+    ap.add_argument("--pages", choices=["all", "real"], default="all")
     a = ap.parse_args()
 
     m = lr.spec(a.model)
@@ -112,7 +113,11 @@ def main() -> int:
     start_s = round(time.time() - t, 1)
     results = []
     try:
+        server = lr.runtime().servers["ocr"]
+        server.in_use += 1  # as the app does: keeps the idle reaper from unloading the model mid-page
         for label, doc, idx in pages(work):
+            if a.pages == "real" and not label.startswith("real"):
+                continue
             truth = doc[idx].get_text()
             pix = doc[idx].get_pixmap(dpi=a.dpi)
             scale = 72 / a.dpi

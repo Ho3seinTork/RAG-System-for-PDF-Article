@@ -4,7 +4,7 @@
 
 Starts the frozen app headless, checks the UI is served and the bundled llama-server starts, imports a
 paper whose third page is a scanned image, and checks how each page was read. With --real-models it
-downloads dots.ocr, BGE-M3 and the BGE reranker through the app itself, then checks that the scanned page
+downloads the default OCR model, BGE-M3 and the BGE reranker through the app itself, then checks that the scanned page
 was OCR'd into the right words and that hybrid retrieval used dense search and the reranker.
 Writes a Markdown report to <out>/smoke-report.md; exits non-zero on failure.
 """
@@ -23,7 +23,7 @@ from pathlib import Path
 import httpx
 import pymupdf
 
-REAL_MODELS = ["dots-ocr-q8", "bge-m3-q8", "bge-reranker-v2-m3-q8"]
+RETRIEVAL_MODELS = ["bge-m3-q8", "bge-reranker-v2-m3-q8"]
 OCR_WORDS = ["methods", "chunks", "bm25", "dense", "reciprocal", "fusion", "results", "recall", "reranking"]
 
 
@@ -165,18 +165,20 @@ def main() -> int:
             text = (v.stdout + v.stderr).strip()
             rep.check(v.returncode == 0 and "version" in text.lower(), "bundled llama-server runs", text.splitlines()[0] if text else "")
 
+        ocr_model = next(m for m in status["models"] if m["purpose"] == "ocr" and m["default"])
+        real_models = [ocr_model["id"], *RETRIEVAL_MODELS]
         if a.real_models:
-            for mid in REAL_MODELS:
+            for mid in real_models:
                 c.post(f"/api/local-models/{mid}/download")
             t1 = time.time()
 
             def downloaded():
                 ms = {m["id"]: m for m in c.get("/api/local-models").json()["models"]}
-                if any(not ms[m]["downloaded"] and not ms[m]["downloading"] for m in REAL_MODELS):
+                if any(not ms[m]["downloaded"] and not ms[m]["downloading"] for m in real_models):
                     return "stopped"
-                return all(ms[m]["downloaded"] for m in REAL_MODELS)
+                return all(ms[m]["downloaded"] for m in real_models)
             res = wait(downloaded, 1800, 3, "model downloads")
-            rep.check(res is True, "models download through the app", f"{', '.join(REAL_MODELS)} in {time.time() - t1:.0f}s")
+            rep.check(res is True, "models download through the app", f"{', '.join(real_models)} in {time.time() - t1:.0f}s")
 
         pdf = make_paper(out / "paper.pdf")
         with open(pdf, "rb") as f:
@@ -197,10 +199,11 @@ def main() -> int:
         if a.real_models:
             md = pages[2]["markdown"] or ""
             found = [w for w in OCR_WORDS if w in md.lower()]
-            rep.check(methods[2].startswith("ocr"), "scanned page is OCR'd by dots.ocr", methods[2])
+            rep.check(methods[2] == f"ocr:{ocr_model['id']}", f"scanned page is OCR'd by {ocr_model['name']}", methods[2])
             rep.check(len(found) >= len(OCR_WORDS) - 2, "OCR text has the page's words", f"{len(found)}/{len(OCR_WORDS)}: {found}")
-            rep.check(bool(pages[2].get("boxes")), "OCR'd page has layout boxes", f"{len(pages[2].get('boxes') or [])} blocks")
-            rep.block("Page 3 (OCR by dots.ocr)", md)
+            if ocr_model["id"].startswith("dots"):
+                rep.check(bool(pages[2].get("boxes")), "OCR'd page has layout boxes", f"{len(pages[2].get('boxes') or [])} blocks")
+            rep.block(f"Page 3 (OCR by {ocr_model['name']})", md)
             chunks = c.get(f"/api/documents/{doc_id}/chunks").json()
             emb = sum(1 for ch in chunks if ch.get("has_embedding"))
             rep.check(chunks and emb == len(chunks), "every chunk has a BGE-M3 embedding", f"{emb}/{len(chunks)}")

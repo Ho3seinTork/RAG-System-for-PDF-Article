@@ -42,7 +42,9 @@ def test_download_cancel(tmp_path):
 def test_model_status_and_missing_binary(data_dir):
     st = lr.model_status()
     assert {m["id"] for m in st} >= {"dots-ocr-q8", "bge-m3-q8", "bge-reranker-v2-m3-q8"}
-    assert next(m for m in st if m["id"] == "dots-ocr-q8")["default"]
+    assert next(m for m in st if m["purpose"] == "ocr" and m["default"])["id"] == "paddleocr-vl-1.5"
+    from pdfrag.config import load_settings
+    assert load_settings()["ocr"]["model_id"] == "paddleocr-vl-1.5", "the default model is the one the settings use"
     assert not any(m["downloaded"] for m in st)
     save_settings({"runtime": {"llama_server_path": str(data_dir / "nope.exe")}})
     with pytest.raises(RuntimeError):

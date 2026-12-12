@@ -71,28 +71,28 @@ DOTS_LAYOUT_PROMPT = (
 
 REGISTRY: list[ModelSpec] = [
     ModelSpec(
-        id="dots-ocr-q8", name="dots.ocr (Q8_0)", purpose="ocr", default=True,
+        id="dots-ocr-q8", name="dots.ocr (Q8_0)", purpose="ocr",
         files=[ModelFile("ggml-org/dots.ocr-GGUF", "dots.ocr-Q8_0.gguf", 1890),
                ModelFile("ggml-org/dots.ocr-GGUF", "mmproj-dots.ocr-Q8_0.gguf", 1340, "mmproj")],
         ram_gb=4.5, license="MIT",
-        notes="Strongest OCR model llama.cpp supports that fits in 8 GB RAM. Reads layout, formulas (LaTeX) and tables (HTML). Slow on CPU: expect about 30-120 s per page.",
+        notes="Most detailed: page layout with clickable blocks, formulas as LaTeX, tables as HTML. Very slow on a CPU (about 16 min per page on 4 cores) and needs 4+ GB of RAM.",
         ocr_prompt=DOTS_LAYOUT_PROMPT, ocr_format="dots_layout",
     ),
     ModelSpec(
-        id="paddleocr-vl-1.5", name="PaddleOCR-VL 1.5", purpose="ocr",
+        id="paddleocr-vl-1.5", name="PaddleOCR-VL 1.5", purpose="ocr", default=True,
         files=[ModelFile("PaddlePaddle/PaddleOCR-VL-1.5-GGUF", "PaddleOCR-VL-1.5.gguf", 936),
                ModelFile("PaddlePaddle/PaddleOCR-VL-1.5-GGUF", "PaddleOCR-VL-1.5-mmproj.gguf", 882, "mmproj"),
                ModelFile("PaddlePaddle/PaddleOCR-VL-1.5-GGUF", "chat_template.jinja", 2, "template")],
-        ram_gb=2.8, license="Apache-2.0",
-        notes="Lighter and faster. Very good plain text and tables; formulas mid-page are weaker.",
+        ram_gb=2.2, license="Apache-2.0",
+        notes="Recommended: about 1.5-3 min per page on a 4-core CPU with ~97% of a paper page's words, ~2 GB of RAM. Plain text, no block boxes.",
         ocr_prompt="OCR:",
     ),
     ModelSpec(
         id="glm-ocr-q8", name="GLM-OCR (Q8_0)", purpose="ocr",
         files=[ModelFile("ggml-org/GLM-OCR-GGUF", "GLM-OCR-Q8_0.gguf", 950),
                ModelFile("ggml-org/GLM-OCR-GGUF", "mmproj-GLM-OCR-Q8_0.gguf", 484, "mmproj")],
-        ram_gb=2.2, license="MIT",
-        notes="Smallest option. Use it when RAM is tight.",
+        ram_gb=2.8, license="MIT",
+        notes="Small alternative to PaddleOCR-VL.",
         ocr_prompt="Text Recognition:",
     ),
     ModelSpec(

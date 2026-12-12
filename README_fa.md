@@ -26,21 +26,31 @@
 
 همهٔ مدل‌های محلی با **llama-server از llama.cpp** اجرا می‌شوند (نسخهٔ CPU داخل نصب‌کننده هست). خود مدل‌ها داخل نصب‌کننده **نیستند**. از *تنظیمات › مدل‌های محلی و OCR* با نوار پیشرفت دانلودشان کنید. اگر دانلود قطع شود، از همان‌جا ادامه می‌دهد. مدل OCR و مدل‌های بازیابی هیچ‌وقت هم‌زمان در رم نیستند.
 
-| کار | مدل | حجم دانلود | رم | مجوز |
+| کار | مدل | حجم دانلود | رم مصرفی | مجوز |
 |---|---|---|---|---|
-| OCR (پیش‌فرض) | [dots.ocr](https://huggingface.co/rednote-hilab/dots.ocr) Q8_0 | ۳٫۲ گیگ | حدود ۴٫۵ گیگ | MIT |
-| OCR (سبک‌تر) | [PaddleOCR-VL 1.5](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.5-GGUF) | ۱٫۸ گیگ | حدود ۲٫۸ گیگ | Apache-2.0 |
-| OCR (کوچک‌ترین) | [GLM-OCR](https://huggingface.co/ggml-org/GLM-OCR-GGUF) Q8_0 | ۱٫۴ گیگ | حدود ۲٫۲ گیگ | MIT |
+| OCR (پیش‌فرض) | [PaddleOCR-VL 1.5](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.5-GGUF) | ۱٫۸ گیگ | حدود ۲٫۱ گیگ | Apache-2.0 |
+| OCR (دقیق‌ترین، کند) | [dots.ocr](https://huggingface.co/rednote-hilab/dots.ocr) Q8_0 | ۳٫۲ گیگ | بیش از ۴ گیگ | MIT |
+| OCR (جایگزین) | [GLM-OCR](https://huggingface.co/ggml-org/GLM-OCR-GGUF) Q8_0 | ۱٫۴ گیگ | حدود ۲٫۸ گیگ | MIT |
 | بردارسازی (embedding) | [BGE-M3](https://huggingface.co/gpustack/bge-m3-GGUF) Q8_0 | ۰٫۶ گیگ | حدود ۱ گیگ | MIT |
 | ری‌رنکر | [BGE reranker v2 M3](https://huggingface.co/gpustack/bge-reranker-v2-m3-GGUF) Q8_0 | ۰٫۶ گیگ | حدود ۱ گیگ | Apache-2.0 |
 
-**چرا dots.ocr:** قوی‌ترین مدل OCR سند است که llama.cpp اصلی پشتیبانی‌اش می‌کند و در ۸ گیگ رم جا می‌شود. چیدمان صفحه را برمی‌گرداند، فرمول‌ها را به LaTeX و جدول‌ها را به HTML، و برنامه آن را به Markdown با جای بلوک‌ها تبدیل می‌کند تا صفحه‌های OCR‌شده هم مثل بقیه با کلیک پررنگ شوند. روی CPU کند است: روی سرور ویندوزی ۴ هسته‌ای GitHub یک صفحه با dots.ocr حدود ۱۹ دقیقه طول کشید (۱۵۰ dpi، با بارگذاری مدل). بیشتر مقاله‌ها PDF معمولی‌اند و اصلاً OCR نمی‌خواهند و چند ثانیه‌ای آماده می‌شوند. OCR فقط روی صفحه‌هایی اجرا می‌شود که لایهٔ متن ندارند، و مدل‌های سبک‌تر جدول بالا سریع‌ترند. workflow «OCR benchmark» سرعت و دقت هر مدل را روی صفحهٔ یک مقالهٔ واقعی اندازه می‌گیرد.
+**کدام مدل OCR.** اندازه‌گیری روی سرور ویندوزی ۴ هسته‌ای GitHub، فقط با CPU و همان llama.cpp داخل برنامه (workflow «OCR benchmark» همین را تکرار می‌کند):
+
+| مدل | یک صفحه از یک مقالهٔ واقعی | کلمه‌های درست‌خوانده‌شده | بیشترین رم |
+|---|---|---|---|
+| PaddleOCR-VL 1.5 | ۱٫۵ تا ۳ دقیقه | ۹۷٪ | ۲٫۱ گیگ |
+| dots.ocr | حدود ۱۶ دقیقه (روی یک صفحهٔ آزمایشی کوتاه) | ۱۰۰٪ صفحهٔ آزمایشی | بیش از ۴ گیگ |
+
+پیش‌فرض PaddleOCR-VL 1.5 است: روی کامپیوتر ۸ گیگی هر صفحه را در چند دقیقه و تقریباً بی‌غلط می‌خواند. dots.ocr دقیق‌ترین است: چیدمان صفحه را برمی‌گرداند تا بلوک‌های صفحهٔ OCR‌شده هم با کلیک روی PDF پررنگ شوند، فرمول‌ها را LaTeX و جدول‌ها را HTML می‌دهد. اما بخش تصویری‌اش روی CPU خیلی کند است و بیش از نصف ۸ گیگ رم را می‌گیرد. مدل را در *تنظیمات › مدل‌های محلی و OCR* انتخاب کنید. بیشتر مقاله‌ها PDF معمولی‌اند و اصلاً OCR نمی‌خواهند و چند ثانیه‌ای آماده می‌شوند. OCR فقط روی صفحه‌هایی اجرا می‌شود که لایهٔ متن ندارند.
 
 **اگر Hugging Face کند یا بسته است:**
 - در *تنظیمات › مدل‌های محلی و OCR*، در خانهٔ «آدرس دانلود مدل» یک میرور بگذارید (مثلاً `https://hf-mirror.com`). فایل‌ها از `<آدرس>/<repo>/resolve/main/<file>` گرفته می‌شوند.
 - یا فایل‌ها را از هر راهی (مرورگر، دانلود منیجر، فلش) بگیرید و کنار مدل دکمهٔ **«فایل دارم»** را بزنید و مسیر هر فایل را بدهید. برنامه آن‌ها را در پوشهٔ مدل‌ها کپی می‌کند. لینک‌های مستقیم:
-  - `https://huggingface.co/ggml-org/dots.ocr-GGUF/resolve/main/dots.ocr-Q8_0.gguf`
-  - `https://huggingface.co/ggml-org/dots.ocr-GGUF/resolve/main/mmproj-dots.ocr-Q8_0.gguf`
+  - `https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.5-GGUF/resolve/main/PaddleOCR-VL-1.5.gguf`
+  - `https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.5-GGUF/resolve/main/PaddleOCR-VL-1.5-mmproj.gguf`
+  - `https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.5-GGUF/resolve/main/chat_template.jinja`
+  - `https://huggingface.co/ggml-org/dots.ocr-GGUF/resolve/main/dots.ocr-Q8_0.gguf` (اختیاری)
+  - `https://huggingface.co/ggml-org/dots.ocr-GGUF/resolve/main/mmproj-dots.ocr-Q8_0.gguf` (اختیاری)
   - `https://huggingface.co/gpustack/bge-m3-GGUF/resolve/main/bge-m3-Q8_0.gguf`
   - `https://huggingface.co/gpustack/bge-reranker-v2-m3-GGUF/resolve/main/bge-reranker-v2-m3-Q8_0.gguf`
 - یا در تنظیمات OCR «مدل دلخواه» را انتخاب کنید و هر جفت GGUF و mmproj را که llama.cpp پشتیبانی می‌کند بدهید.
@@ -62,7 +72,7 @@
 
 1. `PDFArticleRAG-Setup-<version>.exe` را از [آخرین Release](../../releases/latest) دانلود و اجرا کنید. چون نصب‌کننده امضای دیجیتال ندارد، ممکن است ویندوز (SmartScreen) هشدار بدهد: «More info» و بعد «Run anyway» را بزنید.
 2. *تنظیمات › سرویس‌های API* را باز کنید، کلید دست‌کم یک سرویس را بگذارید و «مدل‌ها ↻» را بزنید تا فهرست مدل‌ها بیاید.
-3. در *تنظیمات › مدل‌های محلی و OCR* مدل‌های **dots.ocr**، **BGE-M3** و **ری‌رنکر** را دانلود کنید (یا با «فایل دارم» فایل‌های موجود را بدهید).
+3. در *تنظیمات › مدل‌های محلی و OCR* مدل‌های **PaddleOCR-VL 1.5**، **BGE-M3** و **ری‌رنکر** را دانلود کنید (یا با «فایل دارم» فایل‌های موجود را بدهید).
 4. یک PDF را روی پنجره بکشید و رها کنید.
 
 کتابخانه، تنظیمات و مدل‌ها در `%APPDATA%\PDFArticleRAG` می‌مانند و با به‌روزرسانی یا حذف برنامه پاک نمی‌شوند. پنجرهٔ برنامه از Edge WebView2 استفاده می‌کند که روی ویندوز ۱۰ و ۱۱ از قبل نصب است.
@@ -90,7 +100,7 @@ python scripts/e2e_server.py 8765 &    # و بعد در Chrome واقعی:
 node frontend/e2e/ui.e2e.mjs paper.pdf shots/
 ```
 
-`scripts/smoke_frozen.py` خود برنامهٔ بسته‌بندی‌شده را امتحان می‌کند. با هر push، کار ویندوزی GitHub Actions نصب‌کننده را می‌سازد، تست‌های بک‌اند را روی ویندوز اجرا می‌کند و بعد برنامهٔ ساخته‌شده را باز می‌کند: پنجرهٔ واقعی (WebView2) را باز می‌کند، dots.ocr و BGE-M3 و ری‌رنکر را از داخل خود برنامه دانلود می‌کند، یک صفحهٔ اسکن‌شده را OCR می‌کند و بازیابی ترکیبی را با مدل‌های واقعی اجرا می‌کند. گزارشش با نام `smoke-report.md` کنار هر Release گذاشته می‌شود.
+`scripts/smoke_frozen.py` خود برنامهٔ بسته‌بندی‌شده را امتحان می‌کند. برای هر Release، کار ویندوزی GitHub Actions نصب‌کننده را می‌سازد، تست‌های بک‌اند را روی ویندوز اجرا می‌کند و بعد برنامهٔ ساخته‌شده را باز می‌کند: پنجرهٔ واقعی (WebView2) را باز می‌کند، مدل OCR پیش‌فرض و BGE-M3 و ری‌رنکر را از داخل خود برنامه دانلود می‌کند، یک صفحهٔ اسکن‌شده را OCR می‌کند و بازیابی ترکیبی را با مدل‌های واقعی اجرا می‌کند. گزارشش با نام `smoke-report.md` کنار هر Release گذاشته می‌شود.
 
 در تست‌های بالا به جای llama.cpp و APIهای ابری یک سرور ساختگی کوچک (`backend/tests/fake_llama_server.py`) با همان پروتکل HTTP اجرا می‌شود، تا کل مسیر بدون دانلود مدل واقعاً اجرا شود.
 

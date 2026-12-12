@@ -88,7 +88,8 @@ jobs:
             embedding and reranker models (or point the app at files you already have). See the README.
 
             `smoke-report.md` is this build's automatic check of the installed-app folder on Windows: the window
-            opens, a scanned page is OCR'd by dots.ocr, and hybrid retrieval runs with BGE-M3 and the reranker.
+            opens, a scanned page is OCR'd by the default OCR model, and hybrid retrieval runs with BGE-M3 and the reranker.
 
-            Note: OCR runs on the CPU and is slow (about 19 minutes for one page with dots.ocr on a 4-core machine).
-            Most papers have a text layer and need no OCR; their text is ready in seconds.
+            OCR runs on the CPU. The default model, PaddleOCR-VL 1.5, takes about 1.5-3 minutes per scanned page on
+            4 cores; dots.ocr is more detailed but takes about 16 minutes per page. Most papers have a text layer and
+            need no OCR at all: their text is ready in seconds.

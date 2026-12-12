@@ -38,7 +38,7 @@ for m in lr.REGISTRY:
 s = load_settings()
 s["providers"].append({"id": "fakecloud", "name": "Fake cloud (test)", "kind": "openai", "base_url": f"http://127.0.0.1:{cloud_port}/v1",
                        "needs_key": True, "enabled": True, "models": ["fake-model"], "custom": True})
-save_settings({"providers": s["providers"], "runtime": {"llama_server_path": str(exe)},
+save_settings({"providers": s["providers"], "runtime": {"llama_server_path": str(exe)}, "ocr": {"model_id": "dots-ocr-q8"},
                "chat": {"provider_id": "fakecloud", "model": "fake-model"}, "rag": {"enabled": ["hybrid", "agentic"]}})
 secrets.set("api_key:fakecloud", "sk-test")
 
